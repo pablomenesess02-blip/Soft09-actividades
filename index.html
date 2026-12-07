@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro de Actividades - SOFT-09</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #f4f6f8;
+      color: #1f2937;
+    }
+    .card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      margin-bottom: 24px;
+    }
+    .campo {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    #mensaje {
+      margin-top: 12px;
+      font-size: 0.95rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <h1>Actividades</h1>
+
+  <div class="card">
+    <h2>Nueva actividad</h2>
+    <form id="form-actividad">
+      <div class="campo">
+        <label for="nombre">Nombre</label>
+        <input type="text" id="nombre" name="nombre" required placeholder="Ej. Revisión de sprint" />
+      </div>
+      <div class="campo">
+        <label for="categoria">Categoría</label>
+        <input type="text" id="categoria" name="categoria" required placeholder="Ej. Académico" />
+      </div>
+      <div class="campo">
+        <label for="fecha">Fecha</label>
+        <input type="date" id="fecha" name="fecha" required />
+      </div>
+      <button type="submit">Guardar actividad</button>
+      <p id="mensaje"></p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Actividades registradas</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Categoría</th>
+          <th>Fecha</th>
+        </tr>
+      </thead>
+      <tbody id="lista-actividades">
+        <tr><td colspan="3">Cargando...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://mgtbccbopdhgeuafwlfs.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_gue8aX3T4FwTPzLoeQAJfw_K5xs97-G';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const form = document.getElementById('form-actividad');
+    const mensaje = document.getElementById('mensaje');
+    const tbody = document.getElementById('lista-actividades');
+
+    async function cargarActividades() {
+      const { data, error } = await supabase
+        .from('Actividades')
+        .select('id, nombre, categoria, fecha')
+        .order('id', { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="3">Error al cargar: ${error.message}</td></tr>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">No hay actividades registradas aún.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = data
+        .map(
+          (item) => `
+          <tr>
+            <td>${item.nombre}</td>
+            <td>${item.categoria}</td>
+            <td>${item.fecha}</td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      mensaje.textContent = 'Guardando...';
+
+      const nombre = document.getElementById('nombre').value.trim();
+      const categoria = document.getElementById('categoria').value.trim();
+      const fecha = document.getElementById('fecha').value;
+
+      const { error } = await supabase
+        .from('Actividades')
+        .insert([{ nombre, categoria, fecha }]);
+
+      if (error) {
+        mensaje.textContent = `Error: ${error.message}`;
+        return;
+      }
+
+      mensaje.textContent = 'Actividad guardada correctamente.';
+      form.reset();
+      cargarActividades();
+    });
+
+    cargarActividades();
+  </script>
+</body>
+</html>
